@@ -24,21 +24,18 @@ android {
         checkReleaseBuilds = false
     }
 
+    // Stały klucz z sekretów GitHub Actions (MNEMO_KEYSTORE_*) => każda kolejna wersja instaluje się
+    // "na" poprzednią bez utraty postępów. Klucza nigdy nie trzymamy w repozytorium.
+    // Bez sekretów zostaje domyślny klucz debug (tylko do testów).
+    val ksFile: String? = System.getenv("MNEMO_KEYSTORE_FILE")
+    val hasStableKey = ksFile != null && file(ksFile).exists()
     signingConfigs {
-        // Stały klucz w repo => każda kolejna wersja z GH Actions instaluje się
-        // "na" poprzednią bez utraty postępów. Można go podmienić sekretami (patrz README).
-        create("stable") {
-            val ksFile = System.getenv("MNEMO_KEYSTORE_FILE")
-            if (ksFile != null && file(ksFile).exists()) {
-                storeFile = file(ksFile)
+        if (hasStableKey) {
+            create("stable") {
+                storeFile = file(ksFile!!)
                 storePassword = System.getenv("MNEMO_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("MNEMO_KEY_ALIAS")
                 keyPassword = System.getenv("MNEMO_KEY_PASSWORD")
-            } else {
-                storeFile = file("mnemo-dev.keystore")
-                storePassword = "mnemo-dev"
-                keyAlias = "mnemo"
-                keyPassword = "mnemo-dev"
             }
         }
     }
@@ -46,10 +43,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("stable")
+            signingConfig = signingConfigs.getByName(if (hasStableKey) "stable" else "debug")
         }
         debug {
-            signingConfig = signingConfigs.getByName("stable")
+            if (hasStableKey) signingConfig = signingConfigs.getByName("stable")
         }
     }
 

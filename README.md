@@ -11,7 +11,7 @@ Aplikacja na Androida do nauki słówek oparta na badaniach nad pamięcią. Inte
 
 Instalacja: otwórz APK na telefonie i zezwól na instalację z nieznanych źródeł (Android 8+).
 
-**Aktualizacje bez utraty postępów:** APK jest podpisywany stałym kluczem z repo (`app/mnemo-dev.keystore`), więc każda nowa wersja instaluje się na poprzednią. Jeśli repo jest **publiczne**, ustaw własny klucz w sekretach (`MNEMO_KEYSTORE_BASE64`, `MNEMO_KEYSTORE_PASSWORD`, `MNEMO_KEY_ALIAS`, `MNEMO_KEY_PASSWORD`) – workflow użyje go automatycznie. Zmiana klucza wymaga jednorazowej reinstalacji (zrób wcześniej eksport kopii w Ustawieniach).
+**Aktualizacje bez utraty postępów:** APK jest podpisywany stałym, tajnym kluczem z sekretów (`MNEMO_KEYSTORE_BASE64`, `MNEMO_KEYSTORE_PASSWORD`, `MNEMO_KEY_ALIAS`, `MNEMO_KEY_PASSWORD`), więc każda nowa wersja instaluje się na poprzednią. Klucza nie trzymaj w repo; utworzysz go poleceniem `keytool -genkeypair -v -keystore mnemo.jks -alias mnemo -keyalg RSA -keysize 4096 -validity 10000`. Bez sekretów powstaje tylko testowy `…-TEST.apk`, a wydanie (tag `v*`) kończy się błędem. Zmiana klucza wymaga jednorazowej reinstalacji (zrób wcześniej eksport kopii w Ustawieniach).
 
 ## Co wykorzystuje z nauki o pamięci
 

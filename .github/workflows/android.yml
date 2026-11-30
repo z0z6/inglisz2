@@ -23,13 +23,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Opcjonalny własny klucz podpisu (sekrety)
+      # Klucz podpisu z sekretów. Wydanie (tag v*) bez sekretów kończy się błędem.
+      - name: Klucz podpisu (sekrety)
         env:
           KS_B64: ${{ secrets.MNEMO_KEYSTORE_BASE64 }}
-        if: env.KS_B64 != ''
         run: |
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          echo "MNEMO_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "MNEMO_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "APK_SUFFIX=" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Brak sekretu MNEMO_KEYSTORE_BASE64 – wydanie nie może być podpisane kluczem testowym."
+            exit 1
+          else
+            echo "APK_SUFFIX=-TEST" >> "$GITHUB_ENV"
+            echo "::warning::Brak sekretów podpisu – APK podpisany jednorazowym kluczem debug (tylko do testów)."
+          fi
 
       - name: Build release APK
         env:
@@ -40,7 +49,8 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/Mnemo-${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk "out/Mnemo-${{ github.run_number }}${APK_SUFFIX}.apk"
+          rm -f "$RUNNER_TEMP/release.keystore"
 
       - uses: actions/upload-artifact@v4
         with:
